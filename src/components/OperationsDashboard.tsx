@@ -162,7 +162,10 @@ export function OperationsDashboard() {
       const res = await fetch(url, {
         method: isUnhold ? 'POST' : 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ changedBy: 'Operations Lead' }),
+        body: JSON.stringify({
+          expectedStage: quickActionOrder.stage,
+          targetStage: isUnhold ? undefined : quickActionOrder.nextStage,
+        }),
       });
 
       const data = await res.json();

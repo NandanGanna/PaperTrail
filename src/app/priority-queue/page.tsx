@@ -9,7 +9,6 @@ import {
   PauseCircle,
   RefreshCw,
 } from 'lucide-react';
-import { AppShell } from '@/components/AppShell';
 import {
   RiskStatusBadge,
   ServiceBadge,
@@ -79,7 +78,7 @@ export default function PriorityQueuePage() {
   }, []);
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -112,7 +111,7 @@ export default function PriorityQueuePage() {
             <Info className="h-5 w-5 shrink-0 text-indigo-600 mt-0.5" />
             <div className="space-y-1.5">
               <p className="font-semibold">
-                Decision-Support Tool — Not an Automatic Decision-Maker
+                How to use this queue
               </p>
               <p className="text-xs text-indigo-900 leading-relaxed">
                 This queue recommends which open orders to review first based on
@@ -296,6 +295,6 @@ export default function PriorityQueuePage() {
         onClose={() => setSelectedRef(null)}
         onOrderUpdated={loadQueue}
       />
-    </AppShell>
+    </>
   );
 }

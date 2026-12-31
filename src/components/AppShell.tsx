@@ -12,7 +12,6 @@ import {
   SearchCheck,
   X,
 } from 'lucide-react';
-import { REFERENCE_DATE_ISO } from '@/lib/config';
 
 const NAV_ITEMS = [
   {
@@ -32,7 +31,7 @@ const NAV_ITEMS = [
   },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, name, referenceDate }: { children: React.ReactNode; name: string; referenceDate: string }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -101,6 +100,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 );
               })}
             </nav>
+            <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-200 px-2 pt-4 text-xs">
+              <span className="truncate font-medium" title={name}>{name}</span>
+              <button type="button" onClick={async () => {
+                const result = await fetch('/api/session', { method: 'DELETE' });
+                if (result.ok) window.location.replace('/');
+              }} className="shrink-0 cursor-pointer text-slate-600 underline">Sign out</button>
+            </div>
           </div>
 
           <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -109,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>Reference Date</span>
             </div>
             <div className="mt-1 font-mono text-xs font-semibold text-slate-900">
-              {REFERENCE_DATE_ISO}
+              {referenceDate}
             </div>
             <p className="mt-1 text-[11px] text-slate-500 leading-snug">
               SLA & priority calculations use this central date.

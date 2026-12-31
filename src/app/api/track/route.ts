@@ -1,3 +1,4 @@
+import { field, readJson } from '@/lib/api/request';
 import { NextRequest, NextResponse } from 'next/server';
 import { CUSTOMER_STAGE_DESCRIPTIONS, STAGE_LABELS } from '@/lib/domain/constants';
 import { verifyCustomerOrder } from '@/lib/services/orderService';
@@ -5,14 +6,9 @@ import { handleApiError } from '@/lib/api/errorResponse';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as {
-      reference?: string;
-      email?: string;
-    };
-
+    const body = await readJson(request, ['reference', 'email']);
     const result = await verifyCustomerOrder(
-      body.reference ?? '',
-      body.email ?? ''
+      field(body.reference, 'order reference'), field(body.email, 'email address', 254)
     );
 
     return NextResponse.json({

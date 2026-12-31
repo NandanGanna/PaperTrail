@@ -102,7 +102,7 @@ export function validateStageTransition(
     throw new DomainValidationError('Order cannot advance beyond DELIVERED.', 400);
   }
 
-  if (targetStage && targetStage !== nextStage) {
+  if (targetStage !== undefined && targetStage !== nextStage) {
     if (targetStage === 'ON_HOLD') {
       throw new DomainValidationError(
         'Use the hold endpoint with a mandatory reason to place an order on hold.',

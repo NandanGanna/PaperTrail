@@ -1,27 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { OrderStage } from '@prisma/client';
+import { requireStaff } from '@/lib/staff';
+import { readJson, stageField } from '@/lib/api/request';
 import { advanceOrderStage } from '@/lib/services/orderService';
 import { handleApiError } from '@/lib/api/errorResponse';
 
 export async function PATCH(
-  request: NextRequest,
+  request: Request,
   context: { params: Promise<{ reference: string }> }
 ) {
   try {
+    const changedBy = await requireStaff();
     const { reference } = await context.params;
-    let body: { targetStage?: OrderStage; changedBy?: string } = {};
-    try {
-      body = await request.json();
-    } catch {
-      body = {};
-    }
-
+    const body = await readJson(request, ['expectedStage', 'targetStage']);
     const updated = await advanceOrderStage(reference, {
-      targetStage: body.targetStage,
-      changedBy: body.changedBy,
+      changedBy, expectedStage: stageField(body.expectedStage), targetStage: stageField(body.targetStage),
     });
-
-    return NextResponse.json(updated);
+    return Response.json(updated);
   } catch (error) {
     return handleApiError(error);
   }

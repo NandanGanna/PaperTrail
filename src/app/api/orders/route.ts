@@ -1,11 +1,14 @@
+import { requireStaff } from '@/lib/staff';
 import { NextRequest, NextResponse } from 'next/server';
 import { OrderStage, ServiceType } from '@prisma/client';
 import { OrderRiskStatus } from '@/lib/domain/constants';
+import { DomainValidationError } from '@/lib/domain/orders';
 import { listOrders } from '@/lib/services/orderService';
 import { handleApiError } from '@/lib/api/errorResponse';
 
 export async function GET(request: NextRequest) {
   try {
+    await requireStaff();
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') ?? undefined;
     const service = (searchParams.get('service') as ServiceType | 'ALL') ?? 'ALL';
@@ -18,6 +21,12 @@ export async function GET(request: NextRequest) {
       (searchParams.get('sortOrder') as 'asc' | 'desc') ?? 'asc';
     const page = Number(searchParams.get('page') ?? '1');
     const limit = Number(searchParams.get('limit') ?? '50');
+
+    if (!['reference', 'receivedOn', 'dueDate'].includes(sortBy) ||
+        !['asc', 'desc'].includes(sortOrder) ||
+        !Number.isSafeInteger(page) || !Number.isSafeInteger(limit) || page < 1 || limit < 1) {
+      throw new DomainValidationError('Invalid sort or pagination options.');
+    }
 
     const result = await listOrders({
       search,

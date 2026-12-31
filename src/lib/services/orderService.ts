@@ -116,146 +116,83 @@ export async function getOrderByReference(reference: string) {
   };
 }
 
-export async function advanceOrderStage(
-  reference: string,
-  options: { targetStage?: OrderStage; changedBy?: string } = {}
-) {
-  const normalizedRef = normalizeReference(reference);
-  const changedBy = options.changedBy?.trim() || 'Operations Lead';
+interface Actor {
+  changedBy: string;
+  expectedStage: OrderStage;
+}
+
+type Change = Actor & (
+  | { action: 'STAGE_ADVANCED'; targetStage: OrderStage }
+  | { action: 'PLACED_ON_HOLD'; reason: string }
+  | { action: 'REMOVED_FROM_HOLD' }
+);
+
+async function changeOrder(reference: string, change: Change) {
   const referenceDate = getReferenceDate();
+  const changedBy = change.changedBy.trim();
+  if (!changedBy) throw new DomainValidationError('A staff name is required.');
 
   const updated = await prisma.$transaction(async (tx) => {
     const existing = await tx.order.findUnique({
-      where: { reference: normalizedRef },
+      where: { reference: normalizeReference(reference) },
+      include: { history: { orderBy: { createdAt: 'desc' }, take: 1 } },
     });
-
-    if (!existing) {
-      throw new DomainValidationError(`Order ${normalizedRef} not found.`, 404);
+    if (!existing) throw new DomainValidationError('Order not found.', 404);
+    if (existing.stage !== change.expectedStage) {
+      throw new DomainValidationError('The stage has changed. Refresh and try again.', 409);
     }
 
-    const nextStage = validateStageTransition(
-      existing.stage,
-      options.targetStage
-    );
+    let stage: OrderStage;
+    let reason: string | null = null;
+    switch (change.action) {
+      case 'STAGE_ADVANCED':
+        stage = validateStageTransition(existing.stage, change.targetStage);
+        break;
+      case 'PLACED_ON_HOLD':
+        stage = 'ON_HOLD';
+        reason = validateHoldOrder(existing.stage, change.reason);
+        break;
+      case 'REMOVED_FROM_HOLD':
+        stage = validateResumeOrder(existing.stage, existing.heldFrom);
+        reason = existing.holdReason ? 'Resolved hold: ' + existing.holdReason : 'Hold removed';
+        break;
+    }
 
-    const order = await tx.order.update({
-      where: { id: existing.id },
+    // Attach UTC time of day to the simulated date. Preserve history order if
+    // multiple events share a millisecond or the wall clock rolls past midnight.
+    const previous = existing.history[0]?.createdAt.getTime() ?? 0;
+    const simulated = referenceDate.getTime() + Date.now() % 86_400_000;
+    const createdAt = new Date(Math.max(simulated, previous + 1));
+
+    return tx.order.update({
+      where: { id: existing.id, stage: change.expectedStage },
       data: {
-        stage: nextStage,
+        stage,
         stageSince: referenceDate,
+        heldFrom: stage === 'ON_HOLD' ? existing.stage : null,
+        holdReason: stage === 'ON_HOLD' ? reason : null,
+        history: {
+          create: {
+            action: change.action, previousStage: existing.stage, newStage: stage,
+            reason, changedBy, createdAt,
+          },
+        },
       },
     });
-
-    await tx.orderHistory.create({
-      data: {
-        orderId: existing.id,
-        action: 'STAGE_ADVANCED',
-        previousStage: existing.stage,
-        newStage: nextStage,
-        reason: null,
-        changedBy,
-      },
-    });
-
-    return order;
   });
-
   return enrichOrder(updated, referenceDate);
 }
 
-export async function placeOrderOnHold(
-  reference: string,
-  reason: unknown,
-  changedBy = 'Operations Lead'
-) {
-  const normalizedRef = normalizeReference(reference);
-  const actor = changedBy.trim() || 'Operations Lead';
-  const referenceDate = getReferenceDate();
-
-  const updated = await prisma.$transaction(async (tx) => {
-    const existing = await tx.order.findUnique({
-      where: { reference: normalizedRef },
-    });
-
-    if (!existing) {
-      throw new DomainValidationError(`Order ${normalizedRef} not found.`, 404);
-    }
-
-    const validReason = validateHoldOrder(existing.stage, reason);
-
-    const order = await tx.order.update({
-      where: { id: existing.id },
-      data: {
-        stage: 'ON_HOLD',
-        heldFrom: existing.stage,
-        holdReason: validReason,
-        stageSince: referenceDate,
-      },
-    });
-
-    await tx.orderHistory.create({
-      data: {
-        orderId: existing.id,
-        action: 'PLACED_ON_HOLD',
-        previousStage: existing.stage,
-        newStage: 'ON_HOLD',
-        reason: validReason,
-        changedBy: actor,
-      },
-    });
-
-    return order;
-  });
-
-  return enrichOrder(updated, referenceDate);
+export function advanceOrderStage(reference: string, options: Actor & { targetStage: OrderStage }) {
+  return changeOrder(reference, { ...options, action: 'STAGE_ADVANCED' });
 }
 
-export async function removeOrderFromHold(
-  reference: string,
-  changedBy = 'Operations Lead'
-) {
-  const normalizedRef = normalizeReference(reference);
-  const actor = changedBy.trim() || 'Operations Lead';
-  const referenceDate = getReferenceDate();
+export function placeOrderOnHold(reference: string, options: Actor & { reason: string }) {
+  return changeOrder(reference, { ...options, action: 'PLACED_ON_HOLD' });
+}
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const existing = await tx.order.findUnique({
-      where: { reference: normalizedRef },
-    });
-
-    if (!existing) {
-      throw new DomainValidationError(`Order ${normalizedRef} not found.`, 404);
-    }
-
-    const restoredStage = validateResumeOrder(existing.stage, existing.heldFrom);
-
-    const order = await tx.order.update({
-      where: { id: existing.id },
-      data: {
-        stage: restoredStage,
-        heldFrom: null,
-        holdReason: null,
-        stageSince: referenceDate,
-      },
-    });
-
-    await tx.orderHistory.create({
-      data: {
-        orderId: existing.id,
-        action: 'REMOVED_FROM_HOLD',
-        previousStage: 'ON_HOLD',
-        newStage: restoredStage,
-        reason: existing.holdReason
-          ? `Resolved hold: ${existing.holdReason}`
-          : 'Hold removed',
-        changedBy: actor,
-      },
-    });
-
-    return order;
-  });
-
-  return enrichOrder(updated, referenceDate);
+export function removeOrderFromHold(reference: string, options: Actor) {
+  return changeOrder(reference, { ...options, action: 'REMOVED_FROM_HOLD' });
 }
 
 export async function getDashboardStats() {
@@ -310,7 +247,6 @@ export async function verifyCustomerOrder(reference: string, email: string) {
     service: enriched.service,
     serviceLabel: enriched.serviceLabel,
     stage: enriched.stage,
-    heldFrom: null, // Never expose internal hold origin to customer
     status: enriched.status,
     receivedOn: enriched.receivedOn,
     expectedCompletionDate: enriched.dueDate,

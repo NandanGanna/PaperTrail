@@ -31,7 +31,7 @@ export const STAGE_LABELS: Record<OrderStage, string> = {
 
 export const CUSTOMER_STAGE_DESCRIPTIONS: Record<OrderStage, string> = {
   RECEIVED: 'Your order has been received and logged.',
-  DOCS_CHECKED: 'Your documents are being checked.',
+  DOCS_CHECKED: 'Your documents have been checked.',
   SUBMITTED: 'Your application has been submitted.',
   ISSUED: 'Your document has been issued.',
   DELIVERED: 'Your document has been delivered.',

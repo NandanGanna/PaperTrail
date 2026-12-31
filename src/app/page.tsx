@@ -1,10 +1,10 @@
-import { AppShell } from '@/components/AppShell';
+import { StaffPage } from '@/components/StaffPage';
 import { OperationsDashboard } from '@/components/OperationsDashboard';
 
 export default function HomePage() {
   return (
-    <AppShell>
+    <StaffPage>
       <OperationsDashboard />
-    </AppShell>
+    </StaffPage>
   );
 }

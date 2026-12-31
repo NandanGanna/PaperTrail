@@ -118,7 +118,7 @@ export function OrderDetailDrawer({
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ changedBy: 'Operations Lead' }),
+          body: JSON.stringify({ expectedStage: order.stage, targetStage: order.nextStage }),
         }
       );
       const data = await res.json();
@@ -151,7 +151,7 @@ export function OrderDetailDrawer({
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reason, changedBy: 'Operations Lead' }),
+          body: JSON.stringify({ reason, expectedStage: order.stage }),
         }
       );
       const data = await res.json();
@@ -181,7 +181,7 @@ export function OrderDetailDrawer({
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ changedBy: 'Operations Lead' }),
+          body: JSON.stringify({ expectedStage: order.stage }),
         }
       );
       const data = await res.json();
@@ -506,7 +506,7 @@ export function OrderDetailDrawer({
                         </span>
                         <span className="flex items-center gap-1 text-slate-500 font-mono">
                           <Clock className="h-3 w-3" />
-                          {entry.createdAt.slice(0, 10)}
+                          {entry.createdAt.slice(0, 19).replace('T', ' ')} UTC
                         </span>
                       </div>
                       <div className="mt-1 text-slate-600">

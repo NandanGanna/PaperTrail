@@ -8,5 +8,9 @@ export const REFERENCE_DATE_ISO =
 
 export function getReferenceDate(): Date {
   const [year, month, day] = REFERENCE_DATE_ISO.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== REFERENCE_DATE_ISO) {
+    throw new Error('REFERENCE_DATE must be a valid YYYY-MM-DD date.');
+  }
+  return date;
 }
