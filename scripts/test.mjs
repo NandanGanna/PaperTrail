@@ -14,7 +14,9 @@ try {
   run('node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate');
   process.env.TEST_SNAPSHOT = join(dir, 'snapshot.db');
   copyFileSync(db, process.env.TEST_SNAPSHOT);
-  run('node_modules/vitest/vitest.mjs', 'run', ...process.argv.slice(2));
+  const args = process.argv.slice(2);
+  if (!args.includes('--watch')) args.unshift('run');
+  run('node_modules/vitest/vitest.mjs', ...args);
 } finally {
   rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 }

@@ -1,196 +1,54 @@
-# PaperTrail — Order Tracking & Operations Management System
+# PaperTrail
 
-PaperTrail is a full-stack order tracking and operations management application built for processing official documents (**Police Certificates**, **Apostilles**, and **Fingerprinting**). It replaces spreadsheet-based tracking with a relational SQLite database, server-side SLA and workflow enforcement, an internal operations dashboard, a transparent daily priority queue, and a privacy-safe public customer tracking portal.
+PaperTrail helps a document processing team find late orders, decide what to work on next and answer customers without sharing internal notes. Built with Next.js, TypeScript, Prisma and SQLite for Globeia’s internship assignment.
 
----
+[Operations dashboard](https://papertrail-globeia.vercel.app/) · [Customer tracking](https://papertrail-globeia.vercel.app/track-order) · [Priority queue](https://papertrail-globeia.vercel.app/priority-queue)
 
-## Features
+Try customer tracking with **PT-1003** and **mei.tanaka@example.com**. The hosted staff code is shared separately. All orders are fictional. Please use sample data only.
 
-### 1. Operations Dashboard (`/`)
-- **Live Summary Cards**: Total Orders, Active Orders, Delivered Orders, Late Orders, At-Risk Orders, and Orders On Hold.
-- **Data-Quality Alerting**: Flags legacy records with incomplete metadata (e.g. `PT-1009`, an existing `ON_HOLD` order imported without a hold reason) while keeping the seed idempotent and non-blocking.
-- **Search, Filtering & Sorting**: Search by order reference or customer name; filter by service, stage, or calculated risk status (`Late`, `At Risk`, `On Track`, `Delivered`); sort by due date; paginate results.
-- **Order Detail Drawer & Audit Trail**: Displays customer info, SLA due date, 5-stage visual timeline, hold metadata, and complete chronological `OrderHistory`.
-- **Validated Order Management**: Move orders one stage forward, place orders on hold (with a mandatory reason), or remove holds (restoring `heldFrom`), all backed by confirmation dialogs and transactional API routes.
+## Run locally
 
-### 2. Customer Order Tracking Portal (`/track-order`)
-- **Reference + Email Verification**: Normalizes email input (trimming whitespace and converting to lowercase) and order reference before lookup.
-- **Plain-English Progress**: Translates internal stages into customer-friendly descriptions (e.g., `DOCS_CHECKED` → *"Your documents are being checked."*).
-- **Privacy & Security**: Never exposes internal hold reasons, `heldFrom`, staff names, internal history, or other customers' records. Returns a generic error for any invalid reference/email combination.
+Use Node.js 24 and npm. From the repository root, run these three commands.
 
-### 3. Today's Priority Queue (`/priority-queue`)
-- **Transparent Top-10 Ranking**: Scores and ranks open, actionable orders so an operations lead can focus on the 10 highest-priority items first.
-- **Decision-Support Framing**: Clearly documented as a decision-support aid rather than an automatic decision-maker, showing exact point breakdowns and suggested next actions.
-- **Hold Separation**: Excludes `DELIVERED` orders and separates `ON_HOLD` orders into a dedicated section so normal processing steps are never recommended for blocked orders.
-
----
-
-## Technology Stack
-
-- **Frontend**: Next.js (App Router), React, TypeScript, Tailwind CSS, Lucide React
-- **Backend**: Next.js API Route Handlers, TypeScript
-- **ORM & Database**: Prisma ORM (`@prisma/client`) with SQLite (`prisma/dev.db`)
-- **Testing**: Vitest
-
----
-
-## Project Architecture
-
-```text
-├── prisma/
-│   ├── schema.prisma          # Relational schema (Order, OrderHistory, enums)
-│   └── seed.ts                # Idempotent 12-order seed script + data-quality warnings
-├── src/
-│   ├── app/
-│   │   ├── api/               # Next.js REST API routes with server-side validation
-│   │   │   ├── dashboard/stats/route.ts
-│   │   │   ├── orders/route.ts
-│   │   │   ├── orders/[reference]/route.ts
-│   │   │   ├── orders/[reference]/stage/route.ts
-│   │   │   ├── orders/[reference]/hold/route.ts
-│   │   │   ├── orders/[reference]/unhold/route.ts
-│   │   │   ├── orders/[reference]/history/route.ts
-│   │   │   ├── priority-queue/route.ts
-│   │   │   └── track/route.ts
-│   │   ├── priority-queue/page.tsx
-│   │   ├── track-order/page.tsx
-│   │   ├── layout.tsx
-│   │   └── page.tsx
-│   ├── components/            # Reusable UI components (AppShell, Table, Drawer, Modals)
-│   └── lib/
-│       ├── api/errorResponse.ts
-│       ├── config.ts          # Central configurable REFERENCE_DATE (2027-01-11)
-│       ├── domain/
-│       │   ├── constants.ts   # Service targets, stage order, customer descriptions
-│       │   ├── dates.ts       # UTC working-day arithmetic
-│       │   ├── orders.ts      # Status classification, transition & hold validation
-│       │   └── priority.ts    # Priority queue scoring & separation logic
-│       ├── prisma.ts          # Singleton PrismaClient
-│       └── services/orderService.ts  # Transactional DB operations
-└── tests/
-    ├── businessRules.test.ts  # Unit tests for dates, SLA status, transitions, priority
-    └── orderService.test.ts   # Integration tests with Prisma & SQLite transactions
-```
-
----
-
-## Database Schema
-
-Defined in `prisma/schema.prisma`:
-
-- **`orders` (`Order`)**: `id`, `reference` (unique), `customerName`, `email`, `service` (`POLICE_CERT | APOSTILLE | FINGERPRINT`), `receivedOn`, `stage` (`RECEIVED | DOCS_CHECKED | SUBMITTED | ISSUED | DELIVERED | ON_HOLD`), `stageSince`, `neededBy` (nullable), `heldFrom` (nullable), `holdReason` (nullable), `createdAt`, `updatedAt`.
-- **`order_history` (`OrderHistory`)**: `id`, `orderId` (foreign key to `orders.id` with `onDelete: Cascade`), `action`, `previousStage` (nullable), `newStage`, `reason` (nullable), `changedBy`, `createdAt`.
-
-Every stage change, hold placement, and hold removal executes inside a `prisma.$transaction(...)` so the order update and audit log entry succeed or fail together.
-
----
-
-## Installation & Running (3 Commands)
-
-**Prerequisites**: Node.js 20+ and npm.
-
-After cloning the repository:
-
-```bash
-npm install
-npm run setup
+```sh
+npm ci
+npm run check
 npm run dev
 ```
 
-- `npm run setup` pushes the Prisma schema to SQLite (`prisma/dev.db`) and seeds the 12 sample orders (printing a data-quality warning for `PT-1009`).
-- Open [http://localhost:3000](http://localhost:3000) for the **Operations Dashboard**.
-- Open [http://localhost:3000/priority-queue](http://localhost:3000/priority-queue) for **Today's Priority Queue**.
-- Open [http://localhost:3000/track-order](http://localhost:3000/track-order) for the **Customer Tracking Page**.
+Open [localhost:3000](http://localhost:3000), enter your name and paste the generated `STAFF_ACCESS_CODE` from the local `.env` file. The code stays on your machine. Anyone can open [customer tracking](http://localhost:3000/track-order) without signing in.
 
-### Running Automated Tests
+`npm run check` runs setup and the tests. Setup creates a local SQLite database, generates Prisma Client and imports missing references from [orders.json](prisma/orders.json). Running it again preserves changed orders and their history. Tests use a temporary database. Run `npm run lint`, `npx tsc --noEmit` and `npm run build` for additional checks.
 
-```bash
-npm test
-```
+## How the rules work
 
----
+- The [date helpers](src/lib/domain/dates.ts) count Monday through Friday in UTC. Day one is the first working day after receipt. Public holidays are ignored. Police certificates take 10 working days, apostilles 7 and fingerprinting 3.
+- [The reference date](src/lib/config.ts) defaults to 11 January 2027. To change it, set `REFERENCE_DATE=YYYY-MM-DD` in `.env` and restart. New history entries use the simulated date and UTC time of day. The clock stays in order even when two edits happen in the same millisecond.
+- Overdue open orders are late. Those due today or within two working days are at risk. Holds keep the original deadline so the team can still see a missed target. Delivered orders never count as late or at risk.
+- [The service](src/lib/services/orderService.ts) checks the stage the operator saw before applying a change. A stale request gets a 409. The server allows only the next stage, requires a reason for new holds and restores the previous stage on release. Prisma writes the change and its history together.
+- References are unique. PT-1007 and PT-1008 stay separate despite matching customer details. PT-1009 keeps its missing hold reason and receives a warning. Tracking trims and normalizes the email and reference. It returns the same error for an unknown order and a mismatched email.
+- A fresh import has 12 orders, 11 open, 4 late, 4 at risk and 2 on hold. Held orders can also be late or at risk.
 
-## Business Rules & Assumptions
+## Part 2 · Choosing ten orders
 
-### Service Targets & Working-Day Calculations
-- **Service Targets**:
-  - `POLICE_CERT`: 10 working days
-  - `APOSTILLE`: 7 working days
-  - `FINGERPRINT`: 3 working days
-- **Working Days**: Monday through Friday only; public holidays are ignored.
-- **Day 1 Rule**: Day 1 is the first working day **after** `receivedOn`. All date math runs in UTC midnight (`src/lib/domain/dates.ts`) to avoid local timezone drift.
-- **Central Reference Date**: Configured in `src/lib/config.ts` (`REFERENCE_DATE = 2027-01-11`, overridable via `REFERENCE_DATE` env var).
+The [queue](src/lib/domain/priority.ts) ranks up to ten orders the team can work on. Delivered orders leave the queue. Held orders appear separately with a suggested way to unblock them. That leaves nine actionable orders in the sample.
 
-### Order Status & Hold Assumption
-- **Late**: Due date has passed (`workingDaysRemaining < 0`) and stage is not `DELIVERED`.
-- **At Risk**: Due today (`0`) or within the next 2 working days (`1` or `2`), and stage is not `DELIVERED`.
-- **On Track**: More than 2 working days remaining and not `DELIVERED`.
-- **Delivered**: Reached `DELIVERED`.
-- **Hold SLA Assumption**: Per initial implementation scope, placing an order `ON_HOLD` **does not pause or extend** its original SLA due date.
+Missed deadlines carry the most weight. Late orders earn 100 points plus 15 per working day overdue. Orders due today get 80, tomorrow 60 and in two working days 50. Later deadlines earn up to 27. An approaching or missed customer deadline adds 15–40 points. Three or five calendar days without progress add 10 or 20 points. Ties go to the earlier due date, then receipt date, then reference.
 
-### Stage & Hold Validation
-- Stages progress strictly one step at a time: `RECEIVED → DOCS_CHECKED → SUBMITTED → ISSUED → DELIVERED`.
-- Skipping stages, moving backwards, or modifying `DELIVERED` orders is rejected on the server (`400 Bad Request`).
-- Putting an order `ON_HOLD` requires a non-empty `reason` and saves the prior stage in `heldFrom`. Removing a hold restores `heldFrom` and clears `heldFrom` and `holdReason`.
+A late certificate waiting on a government office can outrank a five-minute document check that would prevent another delay. I’d ask the lead which steps staff can influence, which deadlines are firm and how often to follow up on holds.
 
----
+## Deployment and limits
 
-## Priority Algorithm Explanation
+Local development uses `prisma/dev.db`. Vercel runs `npm run vercel-build` to generate a fresh template from the sample data. The server reads the latest shared SQLite snapshot from private Vercel Blob, falling back to the template only before the first save. Each request uses an isolated temporary file. Writes check the previous version before replacing the snapshot. A conflicting edit requires a refresh. Preview and production use separate paths.
 
-The priority queue (`src/lib/domain/priority.ts`) uses an additive, transparent point model:
+A new Vercel deployment needs a private Blob store connected to the project, its `BLOB_READ_WRITE_TOKEN` and a randomly generated `STAFF_ACCESS_CODE` of at least 16 characters. Keep both server-side. Staff sessions last eight hours. Only signed-in users can read or change internal orders. The shared code verifies team access. Names are self-reported.
 
-1. **SLA Urgency**:
-   - **Late**: `+100` base + `+15` per working day overdue.
-   - **Due Today**: `+80`.
-   - **Due in 1–2 Working Days**: `+60` (1 day left) or `+50` (2 days left).
-   - **On Track**: Up to `+27` decaying as the due date gets further away.
-2. **Customer `neededBy` Approaching**:
-   - Past `neededBy`: `+40`
-   - Within 2 working days: `+30`
-   - Within 5 working days: `+15`
-3. **Stage Stagnation** (calendar days in current stage):
-   - `>= 5` days: `+20`
-   - `>= 3` days: `+10`
+For real customer data, I would use individual staff accounts, rate limits, a managed relational database and retention controls. Copying the whole database per request only makes sense for this small demo. I’d also distinguish tasks staff can complete from those waiting on an external agency.
 
-Ties break by earliest `dueDate`, then earliest `receivedOn`, then `reference`.
+## Learning and verification
 
-### Scenario Where the Priority Algorithm Might Make a Bad Recommendation
-Suppose a `POLICE_CERT` order is `LATE` (`+115` points) and sits at `SUBMITTED`, waiting on an external government registry that cannot be expedited by internal staff. Meanwhile, a `FINGERPRINT` order due tomorrow (`+60` points) is still at `RECEIVED` and only needs a 5-minute internal document check to stay on track. Because the algorithm weights "Late" heavily without knowing whether the bottleneck is **internal (actionable)** vs. **external (waiting on a third party)**, it may push an unactionable late order above an urgent order the team could actually unblock today.
+**New tool.** I learned Prisma by reading the schema, SQLite and transaction guides and modeling the relationship between an order and its history. The confusing part was that a query on the global client inside a transaction callback still runs outside that transaction. Using the callback’s transaction client keeps the changes together.
 
-### Questions to Ask to Improve the Prioritization System
-1. Which stages represent **internal work** (e.g., `RECEIVED`, `DOCS_CHECKED`) versus **external waiting** (e.g., `SUBMITTED` to a government agency)?
-2. Should estimated **effort/time to complete** the next step be factored in so quick wins aren't starved?
-3. Are certain customers (e.g., enterprise/expedited tiers) or specific `neededBy` deadlines contractual vs. informational?
-4. How long should an `ON_HOLD` order remain unresolved before it triggers a high-priority customer follow-up queue?
+**AI use.** AI helped scaffold the app, write date logic, API handlers, UI components and tests, then review and prepare the deployment. The first implementation treated malformed JSON as an empty stage request, which could advance an order. The revised API rejects it. Regression tests cover that failure, duplicate advances, staff authorization, customer privacy and conflicting saves. The review also checked a clean install, lint, TypeScript, the production build and the sample totals.
 
----
-
-## Learning Reflection: Prisma ORM
-
-- **How it was learned**: Read Prisma's schema modeling, SQLite datasource setup, and `$transaction` API documentation, then applied them to model the `Order` → `OrderHistory` one-to-many relationship and transactional stage updates.
-- **One confusing concept**: Understanding how Prisma's interactive `$transaction(async (tx) => ...)` isolates queries and why you must use the `tx` client (rather than the global `prisma` instance) inside the callback—otherwise, queries run outside the transaction and can deadlock SQLite or break atomicity.
-
----
-
-## AI Usage & Verification
-
-- **How AI tools were used**: Used to scaffold the Next.js + Prisma project structure, implement the UTC working-day utilities, build the API route handlers and UI components, and generate the Vitest suite.
-- **What was verified**: Verified all 14+ business rules via `npm test` (17 passing unit and Prisma integration tests), type-checked with `npx tsc --noEmit`, seeded the SQLite database (`npm run db:seed`), and verified the production build (`npm run build`).
-- **One thing AI got wrong / required changing**: Initial dependency installation hit a peer-dependency conflict between `vitest@5` and `@types/node@20` (and `create-next-app` rejected the capitalized folder name `Globeia` for `package.json#name`). Adjusted to `vitest@^3` and named the package `papertrail` so installation and test execution run cleanly.
-
----
-
-## What Remains Unfinished & Future Improvements
-
-- **Unfinished**: Authentication/RBAC for internal operations staff (currently uses a default `'Operations Lead'` actor name) and public holiday calendars per jurisdiction.
-- **Future Improvements**:
-  - Separate "Actionable Internal Work" vs. "Waiting on External Agency" weights in the priority queue.
-  - Configurable regional holiday calendars in working-day calculations.
-  - Automated email notifications to customers when orders move to `ISSUED`, `DELIVERED`, or `ON_HOLD`.
-  - Role-based login for operations staff so `changedBy` reflects the authenticated user.
-
----
-
-## Approximate Development Time
-
-~3.5 hours (schema & domain logic, API routes & validation, operations dashboard, customer tracking portal, priority queue, automated tests, and documentation).
+**Time.** The original implementation took about 3.5 hours. The subsequent AI-assisted review, fixes and deployment were separate.

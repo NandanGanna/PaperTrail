@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node scripts/test.mjs",
-    "test:watch": "vitest",
+    "test:watch": "node scripts/test.mjs --watch",
+    "check": "npm run setup && npm test",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "setup": "node scripts/setup.mjs && prisma db push && npm run db:seed"
