@@ -12,8 +12,8 @@ const run = (...args) => execFileSync(process.execPath, args, { stdio: 'inherit'
 try {
   closeSync(openSync(db, 'wx'));
   run('node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate');
-  process.env.TEST_SNAPSHOT = join(dir, 'snapshot.db');
-  copyFileSync(db, process.env.TEST_SNAPSHOT);
+  process.env.DEMO_DATA_DIR = dir;
+  copyFileSync(db, join(dir, 'demo-template.db'));
   const args = process.argv.slice(2);
   if (!args.includes('--watch')) args.unshift('run');
   run('node_modules/vitest/vitest.mjs', ...args);

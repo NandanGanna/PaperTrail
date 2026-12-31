@@ -20,7 +20,7 @@ export function StaffLogin() {
       if (!response.ok) throw new Error((await response.json()).error);
       window.location.reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to sign in.');
+      setError(e instanceof Error ? e.message : 'Unable to open the demo.');
       setBusy(false);
     }
   }
@@ -33,18 +33,15 @@ export function StaffLogin() {
         </div>
         <form onSubmit={submit} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Operations sign in</h1>
-            <p className="mt-2 text-sm text-slate-600">Use the staff code you received. Your name will appear in the order history.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">Operations demo</h1>
+            <p className="mt-2 text-sm text-slate-600">Enter your name for the order history. You’ll get your own copy of 12 sample orders.</p>
           </div>
           <label className="block text-sm font-medium">Your name
-            <input required maxLength={60} name="name" autoComplete="name" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" />
-          </label>
-          <label className="block text-sm font-medium">Staff access code
-            <input required type="password" name="code" autoComplete="current-password" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+            <input required maxLength={60} name="name" placeholder="e.g. Sam" autoComplete="name" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" />
           </label>
           {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
           <button disabled={busy} className="w-full cursor-pointer rounded-lg bg-slate-900 py-3 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60">
-            {busy ? 'Signing in…' : 'Sign in'}
+            {busy ? 'Opening…' : 'Continue to Dashboard'}
           </button>
         </form>
         <Link href="/track-order" className="mt-6 flex items-center justify-center gap-2 text-sm font-medium text-slate-700 hover:underline">

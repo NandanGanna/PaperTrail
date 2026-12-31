@@ -4,8 +4,8 @@ import { handleApiError } from '@/lib/api/errorResponse';
 
 export async function POST(request: Request) {
   try {
-    const body = await readJson(request, ['name', 'code']);
-    await signIn(field(body.name, 'name', 60), field(body.code, 'access code', 256));
+    const body = await readJson(request, ['name']);
+    await signIn(field(body.name, 'name', 60));
     return Response.json({ ok: true });
   } catch (error) {
     return handleApiError(error);

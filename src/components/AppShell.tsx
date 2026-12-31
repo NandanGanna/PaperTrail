@@ -118,7 +118,7 @@ export function AppShell({ children, name, referenceDate }: { children: React.Re
               {referenceDate}
             </div>
             <p className="mt-1 text-[11px] text-slate-500 leading-snug">
-              SLA & priority calculations use this central date.
+              Your demo resets when you sign out.
             </p>
           </div>
         </div>
