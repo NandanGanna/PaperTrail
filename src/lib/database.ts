@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,11 +31,23 @@ async function withDatabase<T>(write: boolean, query: (db: PrismaClient) => Prom
       await db.$disconnect();
     }
     if (write) {
+      // Private downloads can return a weak HTTP ETag (W/"..."). The
+      // conditional upload needs the storage ETag. Only use it if it still
+      // identifies the version we fetched, never a newer concurrent save.
+      let ifMatch: string | undefined;
+      if (snapshot) {
+        const metadata = await head(path);
+        const downloaded = snapshot.blob.etag;
+        if (!metadata.etag || (downloaded !== metadata.etag && downloaded !== 'W/' + metadata.etag)) {
+          throw new BlobPreconditionFailedError();
+        }
+        ifMatch = metadata.etag;
+      }
       await put(path, await readFile(file), {
         access: 'private',
         addRandomSuffix: false,
         allowOverwrite: Boolean(snapshot),
-        ifMatch: snapshot?.blob.etag,
+        ifMatch,
       });
     }
     return result;

@@ -1,19 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { readDatabase, writeDatabase } from '@/lib/database';
 
 vi.mock('@vercel/blob', async (importOriginal) => ({
   ...await importOriginal<typeof import('@vercel/blob')>(),
-  get: vi.fn(), put: vi.fn(),
+  get: vi.fn(), head: vi.fn(), put: vi.fn(),
 }));
 
 describe('Hosted SQLite snapshots', () => {
   beforeEach(() => {
     vi.stubEnv('VERCEL', '1');
+    vi.mocked(head).mockResolvedValue({ etag: '"initial"' } as Awaited<ReturnType<typeof head>>);
     const bytes = readFileSync(process.env.TEST_SNAPSHOT!);
     vi.mocked(get).mockImplementation(async () => ({
-      statusCode: 200, blob: { etag: 'initial' }, stream: new Response(bytes).body,
+      statusCode: 200, blob: { etag: 'W/"initial"' }, stream: new Response(bytes).body,
     } as Awaited<ReturnType<typeof get>>));
   });
   afterEach(() => {
@@ -31,12 +32,18 @@ describe('Hosted SQLite snapshots', () => {
     } }));
     const [path, bytes, options] = vi.mocked(put).mock.calls[0];
     expect(path).toContain('/preview/');
-    expect(options).toMatchObject({ ifMatch: 'initial', access: 'private' });
+    expect(options).toMatchObject({ ifMatch: '"initial"', access: 'private' });
     vi.mocked(get).mockResolvedValueOnce({
       statusCode: 200, blob: { etag: 'changed' },
       stream: new Response(bytes as Buffer<ArrayBuffer>).body,
     } as Awaited<ReturnType<typeof get>>);
     expect(await readDatabase((db) => db.order.count())).toBe(1);
+  });
+
+  it('refuses to write if storage metadata has moved ahead of the download', async () => {
+    vi.mocked(head).mockResolvedValueOnce({ etag: '"newer"' } as Awaited<ReturnType<typeof head>>);
+    await expect(writeDatabase((db) => db.order.count())).rejects.toMatchObject({ statusCode: 409 });
+    expect(put).not.toHaveBeenCalled();
   });
 
   it('reports a concurrent save as a conflict without retrying it', async () => {
