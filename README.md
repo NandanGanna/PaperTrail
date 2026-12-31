@@ -4,7 +4,7 @@ PaperTrail helps a document processing team find late orders, decide what to wor
 
 [Operations dashboard](https://papertrail-globeia.vercel.app/) · [Customer tracking](https://papertrail-globeia.vercel.app/track-order) · [Priority queue](https://papertrail-globeia.vercel.app/priority-queue)
 
-Try customer tracking with **PT-1003** and **mei.tanaka@example.com**. The hosted staff code is shared separately. All orders are fictional. Please use sample data only.
+Try customer tracking with **PT-1003** and **mei.tanaka@example.com**. To explore operations, enter any display name. Each visitor starts with a separate set of sample orders. All orders are fictional. Please use sample data only.
 
 ## Run locally
 
@@ -16,9 +16,9 @@ npm run check
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000), enter your name and paste the generated `STAFF_ACCESS_CODE` from the local `.env` file. The code stays on your machine. Anyone can open [customer tracking](http://localhost:3000/track-order) without signing in.
+Open [localhost:3000](http://localhost:3000), enter a name for the audit trail and select **Continue to Dashboard**. Anyone can open [customer tracking](http://localhost:3000/track-order) without signing in.
 
-`npm run check` runs setup and the tests. Setup creates a local SQLite database, generates Prisma Client and imports missing references from [orders.json](prisma/orders.json). Running it again preserves changed orders and their history. Tests use a temporary database. Run `npm run lint`, `npx tsc --noEmit` and `npm run build` for additional checks.
+`npm run check` runs setup and the tests. Setup generates a local session secret and Prisma Client, then builds a clean SQLite template from [orders.json](prisma/orders.json). Repeating setup preserves visitor edits in their separate files. Tests use a temporary database. Run `npm run lint`, `npx tsc --noEmit` and `npm run build` for additional checks.
 
 ## How the rules work
 
@@ -39,9 +39,13 @@ A late certificate waiting on a government office can outrank a five-minute docu
 
 ## Deployment and limits
 
-Local development uses `prisma/dev.db`. Vercel runs `npm run vercel-build` to generate a fresh template from the sample data. The server reads the latest shared SQLite snapshot from private Vercel Blob, falling back to the template only before the first save. Each request uses an isolated temporary file. Writes check the previous version before replacing the snapshot. A conflicting edit requires a refresh. Preview and production use separate paths.
+A signed cookie gives each demo session a random ID for eight hours. The name is only an audit label. Two visitors using the same name get separate orders. Tabs in the same browser profile share a session. Signing out and starting again opens a fresh demo. To test isolation, open the demo in a private window alongside a normal window.
 
-A new Vercel deployment needs a private Blob store connected to the project, its `BLOB_READ_WRITE_TOKEN` and a randomly generated `STAFF_ACCESS_CODE` of at least 16 characters. Keep both server-side. Staff sessions last eight hours. Only signed-in users can read or change internal orders. The shared code verifies team access. Names are self-reported.
+Customer tracking still requires the matching order reference and email. It shows the edits made in that browser session. Without a session it reads the original sample orders.
+
+Local sessions use individual SQLite files in `prisma/`. On Vercel, `npm run vercel-build` creates the sample template. Only a successful change writes a private snapshot for that visitor. Each write checks the previous version to prevent conflicting updates and requests automatic expiry after one day. The app never opens the old shared demo snapshot.
+
+A new Vercel project needs a private Blob store, its `BLOB_READ_WRITE_TOKEN` and a random server-only `DEMO_SESSION_SECRET` of at least 32 characters. Anyone can start a demo. Display names are self-reported and should never be used to authorize access to real records.
 
 For real customer data, I would use individual staff accounts, rate limits, a managed relational database and retention controls. Copying the whole database per request only makes sense for this small demo. I’d also distinguish tasks staff can complete from those waiting on an external agency.
 
@@ -49,6 +53,6 @@ For real customer data, I would use individual staff accounts, rate limits, a ma
 
 **New tool.** I learned Prisma by reading the schema, SQLite and transaction guides and modeling the relationship between an order and its history. The confusing part was that a query on the global client inside a transaction callback still runs outside that transaction. Using the callback’s transaction client keeps the changes together.
 
-**AI use.** AI helped scaffold the app, write date logic, API handlers, UI components and tests, then review and prepare the deployment. The first implementation treated malformed JSON as an empty stage request, which could advance an order. The revised API rejects it. Regression tests cover that failure, duplicate advances, staff authorization, customer privacy and conflicting saves. The review also checked a clean install, lint, TypeScript, the production build and the sample totals.
+**AI use.** AI helped scaffold the app, write date logic, API handlers, UI components and tests, then review and prepare the deployment. The first implementation treated malformed JSON as an empty stage request, which could advance an order. The revised API rejects it. Regression tests cover that failure, duplicate advances, visitor isolation, customer privacy and conflicting saves. The review also checked a clean install, lint, TypeScript, the production build and the sample totals.
 
 **Time.** The original implementation took about 3.5 hours. The subsequent AI-assisted review, fixes and deployment were separate.
