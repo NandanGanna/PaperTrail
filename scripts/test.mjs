@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { closeSync, mkdtempSync, openSync, rmSync } from 'node:fs';
+import { closeSync, copyFileSync, mkdtempSync, openSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -12,6 +12,8 @@ const run = (...args) => execFileSync(process.execPath, args, { stdio: 'inherit'
 try {
   closeSync(openSync(db, 'wx'));
   run('node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate');
+  process.env.TEST_SNAPSHOT = join(dir, 'snapshot.db');
+  copyFileSync(db, process.env.TEST_SNAPSHOT);
   run('node_modules/vitest/vitest.mjs', 'run', ...process.argv.slice(2));
 } finally {
   rmSync(dir, { recursive: true, force: true, maxRetries: 3 });

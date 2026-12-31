@@ -1,5 +1,5 @@
 import { OrderStage, ServiceType } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
+import { readDatabase, writeDatabase } from '@/lib/database';
 import { getReferenceDate } from '@/lib/config';
 import { OrderRiskStatus } from '@/lib/domain/constants';
 import {
@@ -27,9 +27,9 @@ export interface ListOrdersParams {
 
 export async function listOrders(params: ListOrdersParams = {}) {
   const referenceDate = getReferenceDate();
-  const rawOrders = await prisma.order.findMany({
+  const rawOrders = await readDatabase((db) => db.order.findMany({
     orderBy: { receivedOn: 'asc' },
-  });
+  }));
 
   let enriched: EnrichedOrder[] = rawOrders.map((o) =>
     enrichOrder(o, referenceDate)
@@ -87,14 +87,14 @@ export async function listOrders(params: ListOrdersParams = {}) {
 
 export async function getOrderByReference(reference: string) {
   const normalizedRef = normalizeReference(reference);
-  const order = await prisma.order.findUnique({
+  const order = await readDatabase((db) => db.order.findUnique({
     where: { reference: normalizedRef },
     include: {
       history: {
         orderBy: { createdAt: 'desc' },
       },
     },
-  });
+  }));
 
   if (!order) {
     throw new DomainValidationError(`Order ${normalizedRef} not found.`, 404);
@@ -132,7 +132,7 @@ async function changeOrder(reference: string, change: Change) {
   const changedBy = change.changedBy.trim();
   if (!changedBy) throw new DomainValidationError('A staff name is required.');
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await writeDatabase(async (tx) => {
     const existing = await tx.order.findUnique({
       where: { reference: normalizeReference(reference) },
       include: { history: { orderBy: { createdAt: 'desc' }, take: 1 } },
@@ -197,7 +197,7 @@ export function removeOrderFromHold(reference: string, options: Actor) {
 
 export async function getDashboardStats() {
   const referenceDate = getReferenceDate();
-  const orders = await prisma.order.findMany();
+  const orders = await readDatabase((db) => db.order.findMany());
   const enriched = orders.map((o) => enrichOrder(o, referenceDate));
 
   return {
@@ -215,7 +215,7 @@ export async function getDashboardStats() {
 
 export async function getPriorityQueue() {
   const referenceDate = getReferenceDate();
-  const orders = await prisma.order.findMany();
+  const orders = await readDatabase((db) => db.order.findMany());
   return buildPriorityQueue(orders, referenceDate, 10);
 }
 
@@ -230,9 +230,9 @@ export async function verifyCustomerOrder(reference: string, email: string) {
   const normalizedRef = normalizeReference(reference);
   const normalizedInputEmail = normalizeEmail(email);
 
-  const order = await prisma.order.findUnique({
+  const order = await readDatabase((db) => db.order.findUnique({
     where: { reference: normalizedRef },
-  });
+  }));
 
   if (!order || normalizeEmail(order.email) !== normalizedInputEmail) {
     throw new DomainValidationError(

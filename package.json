@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "node scripts/prepare-demo.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node scripts/test.mjs",
