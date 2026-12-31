@@ -7,14 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
+    "test": "node scripts/test.mjs",
     "test:watch": "vitest",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "setup": "npx prisma db push && npm run db:seed"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "setup": "node scripts/setup.mjs && prisma db push && npm run db:seed"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
